@@ -59,6 +59,22 @@ summary{padding:12px 0;font-weight:600;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
 .chip{font-size:12px;border-radius:6px;padding:2px 7px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
 .chip.up{color:var(--green);border-color:var(--green)} .chip.down{color:var(--red);border-color:var(--red)}
+.chart{margin:8px 0 2px;background:var(--bg);border-radius:8px;overflow:hidden}
+.chart svg{display:block;width:100%;height:auto}
+.chart .up{fill:var(--green);stroke:var(--green)}
+.chart .dn{fill:var(--red);stroke:var(--red)}
+.chart .up.hollow,.chart .dn.hollow{fill:none}
+.chart .band{fill:var(--muted);opacity:.12}
+.chart .rng{fill:var(--accent);opacity:.10}
+.chart .rngl{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3;opacity:.7}
+.chart .ln{stroke-width:1;fill:none}
+.chart .ln.t{stroke:var(--green);stroke-dasharray:4 3}
+.chart .ln.s{stroke:var(--red);stroke-dasharray:4 3}
+.chart .ln.e{stroke:var(--accent)}
+.chart text{font:9px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--muted)}
+.chart text.t{fill:var(--green)} .chart text.s{fill:var(--red)} .chart text.e{fill:var(--accent)}
+.chart text.num{font-weight:700;fill:var(--text)}
+.legend{font-size:11px;color:var(--muted);margin:2px 0 0}
 .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
 .warn{background:var(--amber-bg);color:var(--amber);border-radius:6px;padding:2px 7px;font-weight:600}
 .foot a{color:var(--accent);font-weight:600;text-decoration:none}
@@ -89,6 +105,8 @@ footer a{color:var(--accent)}
       <select id="tf"><option value="both">Dia i setmana</option><option value="D">Només dia</option><option value="W">Només setmana</option></select></label>
     <label>Univers
       <select id="univ"><option value="both">S&amp;P 500 i Nasdaq</option><option value="SPX">Només S&amp;P 500</option><option value="NDX">Només Nasdaq</option></select></label>
+    <label>Mini gràfic a les targetes
+      <select id="chart"><option value="1">Sí</option><option value="0">No</option></select></label>
     <div class="note">Els preus són en dòlars. Capital i filtres es queden guardats només en aquest telèfon.</div>
   </div>
 </details>
@@ -97,7 +115,7 @@ footer a{color:var(--accent)}
 
 <footer>
   Eina d'ajuda a la decisió, no un consell financer. Les dades es calculen cada nit després del tancament dels EUA
-  amb velles confirmades (no s'usa mai la vela en curs). <span id="force"></span>
+  amb velles confirmades (no s'usa mai la vela en curs). Al mini gràfic: 1 i 2 són les velles del patró, el requadre és el rang de la vela 1, i les línies són objectiu, entrada i estop (una vela buida és la setmana en curs). <span id="force"></span>
 </footer>
 
 <script>
@@ -106,7 +124,7 @@ footer a{color:var(--accent)}
 // ---------- Lògica pura (filtres, puntuació, mida de posició) ----------
 const BIG = ["Y", "6M", "Q"], MED = ["M", "W"];
 const DEFAULTS = {capital: 10000, risk: 1, minRR: 1.5, minBig: 1, conflict: "discard",
-                  dir: "long", tf: "both", univ: "both"};
+                  dir: "long", tf: "both", univ: "both", chart: "1"};
 const MAX_POS_PCT = 25;
 
 function evaluate(sig, cfg) {
@@ -140,7 +158,7 @@ function run(signals, cfg) {
 
 // ---------- Interfície ----------
 const $ = id => document.getElementById(id);
-const FIELDS = ["capital", "risk", "minRR", "minBig", "conflict", "dir", "tf", "univ"];
+const FIELDS = ["capital", "risk", "minRR", "minBig", "conflict", "dir", "tf", "univ", "chart"];
 let DATA = null;
 
 function loadCfg() {
@@ -174,7 +192,51 @@ function chip(tf, st) {
   return `<span class="chip${cls}">${tf} ${sym}</span>`;
 }
 
-function card(r) {
+// Mini gràfic de veles: velles 1 i 2 ressaltades, rang de la vela 1 i nivells del pla
+function chartSvg(r) {
+  const c = r.c;
+  if (!c || c.length < 3 || r.i1 < 0) return "";
+  const W = 336, H = 170, L = 4, R = 62, T = 16, B = 6;
+  const pw = W - L - R, ph = H - T - B;
+  let lo = Math.min(...c.map(k => k[2]), r.stop, r.target, r.entry);
+  let hi = Math.max(...c.map(k => k[1]), r.stop, r.target, r.entry);
+  const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+  const q = v => +v.toFixed(1);
+  const y = p => T + (hi - p) / (hi - lo) * ph;
+  const step = pw / c.length, bw = Math.max(2, step * 0.6);
+  const x = i => L + step * (i + 0.5);
+  const xr = L + pw, x1 = x(r.i1) - step / 2, x2 = x(r.i2) - step / 2;
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gràfic de ${esc(r.t)}">`;
+  // rang de la vela 1 (el trencament de la vela 2 ha de tornar dins d'aquest rang)
+  s += `<rect class="rng" x="${q(x1)}" y="${q(y(r.h1))}" width="${q(xr - x1)}" height="${q(Math.max(1, y(r.l1) - y(r.h1)))}"/>`;
+  s += `<line class="rngl" x1="${q(x1)}" x2="${q(xr)}" y1="${q(y(r.h1))}" y2="${q(y(r.h1))}"/>`;
+  s += `<line class="rngl" x1="${q(x1)}" x2="${q(xr)}" y1="${q(y(r.l1))}" y2="${q(y(r.l1))}"/>`;
+  // bandes i números de les velles 1 i 2
+  for (const [i, n] of [[r.i1, "1"], [r.i2, "2"]]) {
+    s += `<rect class="band" x="${q(x(i) - step / 2)}" y="${T}" width="${q(step)}" height="${q(ph)}"/>`;
+    s += `<text class="num" x="${q(x(i) + (n === "1" ? 1 : -1))}" y="${T - 4}" text-anchor="${n === "1" ? "end" : "start"}">${n}</text>`;
+  }
+  // velles (la vela en formació, si n'hi ha, es dibuixa buida)
+  c.forEach((k, i) => {
+    const [o, h, l, cl] = k, cls = cl >= o ? "up" : "dn";
+    const hollow = (r.f && i === c.length - 1) ? " hollow" : "";
+    const top = y(Math.max(o, cl)), bot = y(Math.min(o, cl));
+    s += `<line class="${cls}" x1="${q(x(i))}" x2="${q(x(i))}" y1="${q(y(h))}" y2="${q(y(l))}" stroke-width="1"/>`;
+    s += `<rect class="${cls}${hollow}" x="${q(x(i) - bw / 2)}" y="${q(top)}" width="${q(bw)}" height="${q(Math.max(1, bot - top))}" stroke-width="1"/>`;
+  });
+  // nivells del pla: objectiu, entrada i estop
+  const lv = [["t", "Obj", r.target], ["e", "Ent", r.entry], ["s", "Stop", r.stop]];
+  for (const [k, , v] of lv) {
+    s += `<line class="ln ${k}" x1="${q(x2)}" x2="${q(xr)}" y1="${q(y(v))}" y2="${q(y(v))}"/>`;
+  }
+  const labs = lv.map(([k, n, v]) => ({k, n, v, y: y(v)})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 10) labs[i].y = labs[i - 1].y + 10;
+  for (const a of labs) s += `<text class="${a.k}" x="${q(xr + 3)}" y="${q(a.y + 3)}">${a.n} ${a.v.toFixed(2)}</text>`;
+  return s + "</svg>";
+}
+
+function card(r, cfg) {
   const long = r.d === 1, cls = long ? "long" : "short";
   const order = ["Y", "6M", "Q", "M", "W"].filter(t => t in r.htf);
   const tv = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(r.t.replace("-", "."));
@@ -189,6 +251,7 @@ function card(r) {
       <div class="tk">${esc(r.t)}<small>[${r.tf === "D" ? "dia" : "setmana"}]</small></div>
       <div class="badges"><span class="pill ${cls}">${long ? "LONG" : "SHORT"}</span><span class="pill score">${r.score}</span></div>
     </div>
+    ${cfg.chart === "1" && r.c ? `<div class="chart">${chartSvg(r)}</div>` : ""}
     <div class="lv">
       <div><span>Entrada</span><b>${num(r.entry)}</b></div>
       <div><span>Estop</span><b>${num(r.stop)}</b></div>
@@ -218,7 +281,7 @@ function render() {
   const res = run(DATA.signals, cfg);
   const st = DATA.stats || {};
   $("meta").textContent = `Dades del ${fmtDate(DATA.as_of)} · ${st.analyzed ?? "?"}/${st.universe ?? "?"} actius analitzats · ${res.length} de ${DATA.signals.length} senyals`;
-  list.innerHTML = res.length ? res.map(card).join("") :
+  list.innerHTML = res.length ? res.map(r => card(r, cfg)).join("") :
     `<div class="empty">Cap R amb aquests filtres.<br>Prova a posar «Marcs grans a favor» a 0 o a baixar el R:R mínim.</div>`;
 }
 

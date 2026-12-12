@@ -34,6 +34,7 @@ MIN_DOLLAR_VOL = 20e6
 MIN_RR = 1.0               # la pàgina permet pujar-lo; aquí només s'exclou el que no té sentit
 STOP_BUFFER_ATR = 0.1
 WIKI_HEADERS = {"User-Agent": "Mozilla/5.0"}
+CHART_CANDLES = {"D": 30, "W": 26}   # velles que es dibuixen a la targeta
 
 
 # ----------------------------------------------------------------------------
@@ -125,6 +126,22 @@ def drop_unconfirmed(prices: dict, now_et: datetime = None) -> dict:
     return out
 
 
+def chart_candles(df: pd.DataFrame, tf: str, last_date: pd.Timestamp) -> dict:
+    """Últimes velles del marc del senyal (OHLC), amb la posició de la vela 1 i la 2.
+    Si la vela 3 encara es forma (setmana en curs), s'afegeix al final i es marca amb f=1."""
+    tfdf = s.to_timeframe(df, tf)
+    closed, forming = s.split_closed(tfdf, tf, last_date)
+    keep = CHART_CANDLES[tf] - (1 if forming is not None else 0)
+    rows = [[round(float(r.Open), 2), round(float(r.High), 2),
+             round(float(r.Low), 2), round(float(r.Close), 2)]
+            for r in closed.tail(keep).itertuples()]
+    i2 = len(rows) - 1
+    if forming is not None:
+        rows.append([round(float(forming["Open"]), 2), round(float(forming["High"]), 2),
+                     round(float(forming["Low"]), 2), round(float(forming["Close"]), 2)])
+    return {"c": rows, "i1": i2 - 1, "i2": i2, "f": 1 if forming is not None else 0}
+
+
 # ----------------------------------------------------------------------------
 # SENYALS (sense filtres d'alineació ni de capital)
 # ----------------------------------------------------------------------------
@@ -163,6 +180,7 @@ def collect_signals(ticker: str, df: pd.DataFrame) -> list:
             "rr": round(reward / risk, 2),
             "l1": round(float(c1["Low"]), 2), "h1": round(float(c1["High"]), 2),
             "htf": {t: [int(states[t]["bias"]), bool(states[t]["active"])] for t in htfs},
+            **chart_candles(df, tf, last_date),
         })
     return out
 
