@@ -1,0 +1,36 @@
+name: Escàner R diari
+
+on:
+  schedule:
+    # De dilluns a divendres a les 22:30 UTC (després del tancament dels EUA, estiu i hivern)
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch:   # permet llançar-lo a mà des de la pestanya Actions
+
+permissions:
+  contents: write      # necessari per desar data.json al repositori
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instal·la dependències
+        run: pip install -r requirements.txt
+
+      - name: Analitza S&P 500 + Nasdaq-100
+        run: python scan_to_json.py --nasdaq 100 --out data.json
+
+      - name: Desa les dades
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git add data.json
+          git diff --staged --quiet || git commit -m "Dades $(date -u +%F)"
+          git push
