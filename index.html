@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escàner R</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Escàner R">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f6fa; --card:#fff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --green:#15803d; --green-bg:#dcfce7; --red:#b91c1c; --red-bg:#fee2e2;
+  --amber:#b45309; --amber-bg:#fef3c7; --accent:#2563eb;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b1220; --card:#131c2e; --text:#e5edf9; --muted:#93a4bd; --line:#24314a;
+    --green:#4ade80; --green-bg:#12301f; --red:#f87171; --red-bg:#3b1519;
+    --amber:#fbbf24; --amber-bg:#3a2a0a; --accent:#60a5fa;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+  max-width:640px;margin:0 auto}
+h1{font-size:22px;margin:4px 0 2px}
+#meta{color:var(--muted);font-size:13px;min-height:18px}
+.bar{display:flex;gap:8px;margin:12px 0}
+button,select,input{font:inherit;color:inherit}
+#refresh{flex:1;background:var(--accent);color:#fff;border:0;border-radius:12px;
+  padding:14px;font-weight:700;font-size:17px}
+#refresh:disabled{opacity:.6}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:12px}
+summary{padding:12px 0;font-weight:600;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:12px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.grid input,.grid select{background:var(--bg);border:1px solid var(--line);border-radius:8px;
+  padding:9px;font-size:16px;color:var(--text)}
+.note{font-size:12px;color:var(--muted);padding-bottom:12px;grid-column:1/-1}
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--muted);
+  border-radius:12px;padding:12px;margin-bottom:10px}
+.card.long{border-left-color:var(--green)} .card.short{border-left-color:var(--red)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tk{font-size:20px;font-weight:800}.tk small{font-weight:600;color:var(--muted);font-size:13px;margin-left:4px}
+.badges{display:flex;gap:6px;align-items:center}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}
+.pill.long{background:var(--green-bg);color:var(--green)} .pill.short{background:var(--red-bg);color:var(--red)}
+.pill.score{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 8px}
+.lv div{background:var(--bg);border-radius:8px;padding:6px 4px;text-align:center}
+.lv span{display:block;font-size:11px;color:var(--muted)}.lv b{font-size:15px}
+.pos{font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.chip{font-size:12px;border-radius:6px;padding:2px 7px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.chip.up{color:var(--green);border-color:var(--green)} .chip.down{color:var(--red);border-color:var(--red)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-top:6px}
+.warn{background:var(--amber-bg);color:var(--amber);border-radius:6px;padding:2px 7px;font-weight:600}
+.foot a{color:var(--accent);font-weight:600;text-decoration:none}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:20px;text-align:center;color:var(--muted)}
+footer{margin-top:18px;font-size:12px;color:var(--muted)}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<h1>Escàner R</h1>
+<div id="meta">Carregant…</div>
+
+<div class="bar"><button id="refresh">Actualitza</button></div>
+
+<details id="settings">
+  <summary>Ajustos i filtres</summary>
+  <div class="grid">
+    <label>Capital ($)<input id="capital" type="number" inputmode="decimal" min="0" step="100"></label>
+    <label>Risc per trade (%)<input id="risk" type="number" inputmode="decimal" min="0" step="0.25"></label>
+    <label>R:R mínim<input id="minRR" type="number" inputmode="decimal" min="1" step="0.1"></label>
+    <label>Marcs grans a favor (mín.)
+      <select id="minBig"><option value="0">0 (cap)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+    <label>Si un marc gran va en contra
+      <select id="conflict"><option value="discard">Descartar</option><option value="reduce">Risc molt reduït</option></select></label>
+    <label>Direcció
+      <select id="dir"><option value="long">Només LONG</option><option value="both">LONG i SHORT</option></select></label>
+    <label>Senyal
+      <select id="tf"><option value="both">Dia i setmana</option><option value="D">Només dia</option><option value="W">Només setmana</option></select></label>
+    <label>Univers
+      <select id="univ"><option value="both">S&amp;P 500 i Nasdaq</option><option value="SPX">Només S&amp;P 500</option><option value="NDX">Només Nasdaq</option></select></label>
+    <div class="note">Els preus són en dòlars. Capital i filtres es queden guardats només en aquest telèfon.</div>
+  </div>
+</details>
+
+<main id="list"></main>
+
+<footer>
+  Eina d'ajuda a la decisió, no un consell financer. Les dades es calculen cada nit després del tancament dels EUA
+  amb velles confirmades (no s'usa mai la vela en curs). <span id="force"></span>
+</footer>
+
+<script>
+"use strict";
+
+// ---------- Lògica pura (filtres, puntuació, mida de posició) ----------
+const BIG = ["Y", "6M", "Q"], MED = ["M", "W"];
+const DEFAULTS = {capital: 10000, risk: 1, minRR: 1.5, minBig: 1, conflict: "discard",
+                  dir: "long", tf: "both", univ: "both"};
+const MAX_POS_PCT = 25;
+
+function evaluate(sig, cfg) {
+  if (cfg.dir === "long" && sig.d !== 1) return null;
+  if (cfg.tf !== "both" && sig.tf !== cfg.tf) return null;
+  if (cfg.univ !== "both" && !(sig.idx || []).includes(cfg.univ)) return null;
+  if (sig.rr < cfg.minRR) return null;
+
+  let bigAl = 0, bigOp = 0, medAl = 0, medOp = 0;
+  for (const [tf, st] of Object.entries(sig.htf)) {
+    const eff = st[1] ? st[0] : 0;
+    if (BIG.includes(tf)) { if (eff === sig.d) bigAl++; else if (eff === -sig.d) bigOp++; }
+    if (MED.includes(tf)) { if (eff === sig.d) medAl++; else if (eff === -sig.d) medOp++; }
+  }
+  let mult = 1;
+  if (bigOp > 0) { if (cfg.conflict === "discard") return null; mult = 0.25; }
+  if (medOp > 0) mult = Math.min(mult, 0.5);
+  if (bigAl < cfg.minBig) return null;
+
+  const risk = Math.abs(sig.entry - sig.stop);
+  let shares = Math.floor(cfg.capital * cfg.risk / 100 * mult / risk);
+  shares = Math.min(shares, Math.floor(cfg.capital * MAX_POS_PCT / 100 / sig.entry));
+  const score = Math.min(100, Math.round(25 + 15 * bigAl + 5 * medAl + Math.min(15, 5 * (sig.rr - 1))));
+  return {...sig, mult, shares, score, position: shares * sig.entry, maxLoss: shares * risk};
+}
+
+function run(signals, cfg) {
+  return signals.map(s => evaluate(s, cfg)).filter(Boolean)
+    .sort((a, b) => b.score - a.score || b.rr - a.rr);
+}
+
+// ---------- Interfície ----------
+const $ = id => document.getElementById(id);
+const FIELDS = ["capital", "risk", "minRR", "minBig", "conflict", "dir", "tf", "univ"];
+let DATA = null;
+
+function loadCfg() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem("rscan") || "{}"); } catch (e) {}
+  return {...DEFAULTS, ...saved};
+}
+function saveCfg(cfg) { try { localStorage.setItem("rscan", JSON.stringify(cfg)); } catch (e) {} }
+function readCfg() {
+  const cfg = {};
+  for (const f of FIELDS) {
+    const v = $(f).value;
+    cfg[f] = ["capital", "risk", "minRR", "minBig"].includes(f) ? (parseFloat(v) || 0) : v;
+  }
+  if (cfg.minRR < 1) cfg.minRR = 1;
+  return cfg;
+}
+function writeCfg(cfg) { for (const f of FIELDS) $(f).value = cfg[f]; }
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const num = (x, d = 2) => Number(x).toLocaleString("ca-ES", {minimumFractionDigits: d, maximumFractionDigits: d});
+const money = x => Number(x).toLocaleString("ca-ES", {maximumFractionDigits: 0});
+
+function chip(tf, st) {
+  const [bias, active] = st;
+  let sym = "·", cls = "";
+  if (bias !== 0) {
+    if (!active) sym = "~";
+    else if (bias === 1) { sym = "↑"; cls = " up"; } else { sym = "↓"; cls = " down"; }
+  }
+  return `<span class="chip${cls}">${tf} ${sym}</span>`;
+}
+
+function card(r) {
+  const long = r.d === 1, cls = long ? "long" : "short";
+  const order = ["Y", "6M", "Q", "M", "W"].filter(t => t in r.htf);
+  const tv = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(r.t.replace("-", "."));
+  const earn = (r.earn !== null && r.earn !== undefined && r.earn <= 14)
+    ? `<span class="warn">⚠ Resultats en ${r.earn} d</span>` : "";
+  const red = r.mult < 1 ? `<span class="warn">risc ×${r.mult}</span>` : "";
+  const pos = r.shares >= 1
+    ? `${r.shares} accions · ~${money(r.position)} $ · pèrdua màx ${money(r.maxLoss)} $ ${red}`
+    : `Capital insuficient per a aquest risc ${red}`;
+  return `<article class="card ${cls}">
+    <div class="top">
+      <div class="tk">${esc(r.t)}<small>[${r.tf === "D" ? "dia" : "setmana"}]</small></div>
+      <div class="badges"><span class="pill ${cls}">${long ? "LONG" : "SHORT"}</span><span class="pill score">${r.score}</span></div>
+    </div>
+    <div class="lv">
+      <div><span>Entrada</span><b>${num(r.entry)}</b></div>
+      <div><span>Estop</span><b>${num(r.stop)}</b></div>
+      <div><span>Objectiu</span><b>${num(r.target)}</b></div>
+      <div><span>R:R</span><b>${num(r.rr, 1)}</b></div>
+    </div>
+    <div class="pos">${pos}</div>
+    <div class="chips">${order.map(t => chip(t, r.htf[t])).join("")}</div>
+    <div class="foot"><span>Vela 1: ${num(r.l1)}–${num(r.h1)}</span>${earn}<a href="${tv}" target="_blank" rel="noopener">Gràfic ↗</a></div>
+  </article>`;
+}
+
+function fmtDate(iso) {
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function render() {
+  const cfg = readCfg(); saveCfg(cfg);
+  const list = $("list");
+  if (!DATA) return;
+  if (!DATA.as_of) {
+    $("meta").textContent = "Encara no hi ha dades.";
+    list.innerHTML = `<div class="empty">Encara no s'ha fet la primera anàlisi.<br>Executa-la des de GitHub (pestanya Actions) i torna aquí.</div>`;
+    return;
+  }
+  const res = run(DATA.signals, cfg);
+  const st = DATA.stats || {};
+  $("meta").textContent = `Dades del ${fmtDate(DATA.as_of)} · ${st.analyzed ?? "?"}/${st.universe ?? "?"} actius analitzats · ${res.length} de ${DATA.signals.length} senyals`;
+  list.innerHTML = res.length ? res.map(card).join("") :
+    `<div class="empty">Cap R amb aquests filtres.<br>Prova a posar «Marcs grans a favor» a 0 o a baixar el R:R mínim.</div>`;
+}
+
+async function load() {
+  const btn = $("refresh");
+  btn.disabled = true; btn.textContent = "Actualitzant…";
+  try {
+    const r = await fetch("data.json?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    DATA = await r.json();
+    render();
+  } catch (e) {
+    $("meta").textContent = "No s'han pogut carregar les dades.";
+    $("list").innerHTML = `<div class="empty">Encara no hi ha dades o no hi ha connexió.<br>(${esc(e.message)})</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = "Actualitza";
+  }
+}
+
+function init() {
+  writeCfg(loadCfg());
+  for (const f of FIELDS) $(f).addEventListener("input", render);
+  $("refresh").addEventListener("click", load);
+  const m = location.hostname.match(/^(.+)\.github\.io$/), repo = location.pathname.split("/")[1];
+  if (m && repo) {
+    $("force").innerHTML = `<a href="https://github.com/${m[1]}/${repo}/actions/workflows/scan.yml" target="_blank" rel="noopener">Forçar una anàlisi ara</a>`;
+  }
+  load();
+}
+if (typeof document !== "undefined" && document.getElementById("list")) init();
+</script>
+</body>
+</html>
