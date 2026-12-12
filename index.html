@@ -24,7 +24,8 @@
   }
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--text);overflow-x:hidden;
   font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding:calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
   max-width:640px;margin:0 auto}
@@ -37,12 +38,12 @@ button,select,input{font:inherit;color:inherit}
 #refresh:disabled{opacity:.6}
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:12px}
 summary{padding:12px 0;font-weight:600;cursor:pointer}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:12px}
-.grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-.grid input,.grid select{background:var(--bg);border:1px solid var(--line);border-radius:8px;
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:12px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+.grid input,.grid select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;background:var(--bg);border:1px solid var(--line);border-radius:8px;
   padding:9px;font-size:16px;color:var(--text)}
 .note{font-size:12px;color:var(--muted);padding-bottom:12px;grid-column:1/-1}
-.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--muted);
+.card{min-width:0;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--muted);
   border-radius:12px;padding:12px;margin-bottom:10px}
 .card.long{border-left-color:var(--green)} .card.short{border-left-color:var(--red)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -51,7 +52,7 @@ summary{padding:12px 0;font-weight:600;cursor:pointer}
 .pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px}
 .pill.long{background:var(--green-bg);color:var(--green)} .pill.short{background:var(--red-bg);color:var(--red)}
 .pill.score{background:var(--bg);color:var(--text);border:1px solid var(--line)}
-.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 8px}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 8px}
 .lv div{background:var(--bg);border-radius:8px;padding:6px 4px;text-align:center}
 .lv span{display:block;font-size:11px;color:var(--muted)}.lv b{font-size:15px}
 .pos{font-size:14px}
