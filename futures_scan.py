@@ -83,7 +83,11 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
     if idx.tz is None:
         idx = idx.tz_localize("UTC")
     d.index = idx.tz_convert(NY).tz_localize(None) + SHIFT
-    return d[~d.index.duplicated(keep="last")].sort_index()
+    d = d[~d.index.duplicated(keep="last")].sort_index()
+    # Fora de sessió: Yahoo hi afegeix de vegades un últim tic a les 17:00 NY de divendres
+    # (dissabte en temps desplaçat). Es descarta tot el que cau en dissabte/diumenge desplaçat,
+    # perquè no es converteixi en una vela diària o de 4H fantasma.
+    return d[d.index.dayofweek < 5]
 
 
 def shifted_now(now_utc) -> pd.Timestamp:
