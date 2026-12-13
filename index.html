@@ -43,6 +43,16 @@ summary{padding:12px 0;font-weight:600;cursor:pointer}
 .grid input,.grid select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;background:var(--bg);border:1px solid var(--line);border-radius:8px;
   padding:9px;font-size:16px;color:var(--text)}
 .note{font-size:12px;color:var(--muted);padding-bottom:12px;grid-column:1/-1}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;margin:10px 0 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;border:0;border-radius:9px;padding:10px;background:transparent;font-weight:700;font-size:16px;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#fff}
+.ov{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin-bottom:12px}
+.ov .row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ov .row:last-child{border-bottom:0}
+.ov b{min-width:64px}.ov .px{color:var(--muted);font-size:13px;min-width:78px}
+.ovt{font-size:12px;color:var(--muted);padding:6px 0 0}
+.src{font-size:11px;color:var(--muted)}
 .card{min-width:0;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--muted);
   border-radius:12px;padding:12px;margin-bottom:10px}
 .card.long{border-left-color:var(--green)} .card.short{border-left-color:var(--red)}
@@ -85,10 +95,12 @@ footer a{color:var(--accent)}
 </head>
 <body>
 <h1>Escàner R</h1>
-<div id="meta">Carregant…</div>
+<nav class="tabs"><button id="tabS" class="on">Accions</button><button id="tabF">Futurs</button></nav>
 
 <div class="bar"><button id="refresh">Actualitza</button></div>
 
+<section id="paneS">
+<div id="meta">Carregant…</div>
 <details id="settings">
   <summary>Ajustos i filtres</summary>
   <div class="grid">
@@ -100,7 +112,7 @@ footer a{color:var(--accent)}
     <label>Si un marc gran va en contra
       <select id="conflict"><option value="discard">Descartar</option><option value="reduce">Risc molt reduït</option></select></label>
     <label>Direcció
-      <select id="dir"><option value="long">Només LONG</option><option value="both">LONG i SHORT</option></select></label>
+      <select id="dir"><option value="long">Només LONG</option><option value="both">LONG i SHORT</option><option value="short">Només SHORT</option></select></label>
     <label>Senyal
       <select id="tf"><option value="both">Dia i setmana</option><option value="D">Només dia</option><option value="W">Només setmana</option></select></label>
     <label>Univers
@@ -110,34 +122,78 @@ footer a{color:var(--accent)}
     <div class="note">Els preus són en dòlars. Capital i filtres es queden guardats només en aquest telèfon.</div>
   </div>
 </details>
-
 <main id="list"></main>
+</section>
+
+<section id="paneF" hidden>
+<div id="fmeta">Carregant…</div>
+<div id="overview"></div>
+<details id="fsettings">
+  <summary>Ajustos i filtres</summary>
+  <div class="grid">
+    <label>Actiu
+      <select id="f_sym"><option value="all">Tots</option><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>US100</option><option>SPX500</option></select></label>
+    <label>Senyal
+      <select id="f_tf"><option value="all">1D, 4H i 1H</option><option value="D">Només 1D</option><option value="4H">Només 4H</option><option value="1H">Només 1H</option></select></label>
+    <label>Direcció
+      <select id="f_dir"><option value="both">LONG i SHORT</option><option value="long">Només LONG</option><option value="short">Només SHORT</option></select></label>
+    <label>R:R mínim<input id="f_minRR" type="number" inputmode="decimal" min="1" step="0.1"></label>
+    <label>Marcs grans a favor (mín.)
+      <select id="f_minBig"><option value="0">0 (cap)</option><option value="1">1 (1W o 1D)</option><option value="2">2 (1W i 1D)</option></select></label>
+    <label>Si un marc gran va en contra
+      <select id="f_conflict"><option value="discard">Descartar</option><option value="reduce">Risc molt reduït</option></select></label>
+    <label>Mini gràfic a les targetes
+      <select id="f_chart"><option value="1">Sí</option><option value="0">No</option></select></label>
+    <div class="note">Marcs grans: 1W i 1D. Marc mitjà: 4H. No es calcula la mida de la posició (depèn del contracte del teu broker): es mostra la distància a l'estop i a l'objectiu en %.</div>
+  </div>
+</details>
+<main id="flist"></main>
+</section>
 
 <footer>
-  Eina d'ajuda a la decisió, no un consell financer. Les dades es calculen cada nit després del tancament dels EUA
-  amb velles confirmades (no s'usa mai la vela en curs). Al mini gràfic: 1 i 2 són les velles del patró, el requadre és el rang de la vela 1, i les línies són objectiu, entrada i estop (una vela buida és la setmana en curs). <span id="force"></span>
+  Eina d'ajuda a la decisió, no un consell financer. <b>Accions:</b> l'anàlisi es fa cada nit després del tancament dels EUA.
+  <b>Futurs:</b> es refresca cada hora; les velles es construeixen ancorades a les 17:00 de Nova York (com FX/CFD) i
+  el preu d'XAUUSD, US100 i SPX500 pot venir del contracte de futurs (GC, NQ, ES) de Yahoo, que pot diferir uns punts del CFD del teu broker.
+  Només es fan servir velles confirmades; la vela en curs només serveix per comprovar que el senyal segueix actiu.
+  Al mini gràfic: 1 i 2 són les velles del patró, el requadre és el rang de la vela 1, i les línies són objectiu, entrada i estop
+  (una vela buida és la que s'està formant). <span id="force"></span>
 </footer>
 
 <script>
 "use strict";
 
-// ---------- Lògica pura (filtres, puntuació, mida de posició) ----------
-const BIG = ["Y", "6M", "Q"], MED = ["M", "W"];
-const DEFAULTS = {capital: 10000, risk: 1, minRR: 1.5, minBig: 1, conflict: "discard",
-                  dir: "long", tf: "both", univ: "both", chart: "1"};
+// ---------- Mercats: accions i futurs ----------
+const MARKETS = {
+  S: {key: "S", file: "data.json", store: "rscan", pre: "", list: "list", meta: "meta",
+      big: ["Y", "6M", "Q"], med: ["M", "W"], bigW: 15, medW: 5, order: ["Y", "6M", "Q", "M", "W"],
+      names: ["capital", "risk", "minRR", "minBig", "conflict", "dir", "tf", "univ", "chart"],
+      nums: ["capital", "risk", "minRR", "minBig"],
+      defaults: {capital: 10000, risk: 1, minRR: 1.5, minBig: 1, conflict: "discard", dir: "long", tf: "both", univ: "both", chart: "1"},
+      tfLabel: {D: "dia", W: "setmana"}},
+  F: {key: "F", file: "futures.json", store: "rscan_f", pre: "f_", list: "flist", meta: "fmeta",
+      big: ["W", "D"], med: ["4H"], bigW: 22, medW: 10, order: ["W", "D", "4H"],
+      names: ["minRR", "minBig", "conflict", "dir", "tf", "sym", "chart"],
+      nums: ["minRR", "minBig"],
+      defaults: {minRR: 1.5, minBig: 1, conflict: "discard", dir: "both", tf: "all", sym: "all", chart: "1"},
+      tfLabel: {D: "1D", "4H": "4H", "1H": "1H"}}
+};
 const MAX_POS_PCT = 25;
 
-function evaluate(sig, cfg) {
+// ---------- Lògica pura (filtres, puntuació, mida de posició) ----------
+function evaluate(sig, cfg, mk) {
+  mk = mk || MARKETS.S;
   if (cfg.dir === "long" && sig.d !== 1) return null;
-  if (cfg.tf !== "both" && sig.tf !== cfg.tf) return null;
-  if (cfg.univ !== "both" && !(sig.idx || []).includes(cfg.univ)) return null;
+  if (cfg.dir === "short" && sig.d !== -1) return null;
+  if (cfg.tf !== "both" && cfg.tf !== "all" && sig.tf !== cfg.tf) return null;
+  if (mk.key === "S" && cfg.univ !== "both" && !(sig.idx || []).includes(cfg.univ)) return null;
+  if (mk.key === "F" && cfg.sym !== "all" && sig.t !== cfg.sym) return null;
   if (sig.rr < cfg.minRR) return null;
 
   let bigAl = 0, bigOp = 0, medAl = 0, medOp = 0;
   for (const [tf, st] of Object.entries(sig.htf)) {
     const eff = st[1] ? st[0] : 0;
-    if (BIG.includes(tf)) { if (eff === sig.d) bigAl++; else if (eff === -sig.d) bigOp++; }
-    if (MED.includes(tf)) { if (eff === sig.d) medAl++; else if (eff === -sig.d) medOp++; }
+    if (mk.big.includes(tf)) { if (eff === sig.d) bigAl++; else if (eff === -sig.d) bigOp++; }
+    if (mk.med.includes(tf)) { if (eff === sig.d) medAl++; else if (eff === -sig.d) medOp++; }
   }
   let mult = 1;
   if (bigOp > 0) { if (cfg.conflict === "discard") return null; mult = 0.25; }
@@ -145,58 +201,42 @@ function evaluate(sig, cfg) {
   if (bigAl < cfg.minBig) return null;
 
   const risk = Math.abs(sig.entry - sig.stop);
-  let shares = Math.floor(cfg.capital * cfg.risk / 100 * mult / risk);
-  shares = Math.min(shares, Math.floor(cfg.capital * MAX_POS_PCT / 100 / sig.entry));
-  const score = Math.min(100, Math.round(25 + 15 * bigAl + 5 * medAl + Math.min(15, 5 * (sig.rr - 1))));
-  return {...sig, mult, shares, score, position: shares * sig.entry, maxLoss: shares * risk};
+  const score = Math.min(100, Math.round(25 + mk.bigW * bigAl + mk.medW * medAl + Math.min(15, 5 * (sig.rr - 1))));
+  const out = {...sig, mult, score,
+               riskPct: risk / sig.entry * 100, rewardPct: Math.abs(sig.target - sig.entry) / sig.entry * 100};
+  if (mk.key === "S") {
+    let shares = Math.floor(cfg.capital * cfg.risk / 100 * mult / risk);
+    shares = Math.min(shares, Math.floor(cfg.capital * MAX_POS_PCT / 100 / sig.entry));
+    Object.assign(out, {shares, position: shares * sig.entry, maxLoss: shares * risk});
+  }
+  return out;
 }
 
-function run(signals, cfg) {
-  return signals.map(s => evaluate(s, cfg)).filter(Boolean)
+function run(signals, cfg, mk) {
+  return signals.map(s => evaluate(s, cfg, mk)).filter(Boolean)
     .sort((a, b) => b.score - a.score || b.rr - a.rr);
 }
 
-// ---------- Interfície ----------
+// ---------- Utilitats ----------
 const $ = id => document.getElementById(id);
-const FIELDS = ["capital", "risk", "minRR", "minBig", "conflict", "dir", "tf", "univ", "chart"];
-let DATA = null;
-
-function loadCfg() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem("rscan") || "{}"); } catch (e) {}
-  return {...DEFAULTS, ...saved};
-}
-function saveCfg(cfg) { try { localStorage.setItem("rscan", JSON.stringify(cfg)); } catch (e) {} }
-function readCfg() {
-  const cfg = {};
-  for (const f of FIELDS) {
-    const v = $(f).value;
-    cfg[f] = ["capital", "risk", "minRR", "minBig"].includes(f) ? (parseFloat(v) || 0) : v;
-  }
-  if (cfg.minRR < 1) cfg.minRR = 1;
-  return cfg;
-}
-function writeCfg(cfg) { for (const f of FIELDS) $(f).value = cfg[f]; }
-
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const num = (x, d = 2) => Number(x).toLocaleString("ca-ES", {minimumFractionDigits: d, maximumFractionDigits: d});
 const money = x => Number(x).toLocaleString("ca-ES", {maximumFractionDigits: 0});
-
-function chip(tf, st) {
-  const [bias, active] = st;
-  let sym = "·", cls = "";
-  if (bias !== 0) {
-    if (!active) sym = "~";
-    else if (bias === 1) { sym = "↑"; cls = " up"; } else { sym = "↓"; cls = " down"; }
-  }
-  return `<span class="chip${cls}">${tf} ${sym}</span>`;
+const fmtDate = iso => { const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; };
+const fmtDT = iso => new Date(iso).toLocaleString("ca-ES", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+function ago(iso) {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  if (m < 60) return `${m} min`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `${h} h` : `${Math.round(h / 24)} d`;
 }
 
 // Mini gràfic de veles: velles 1 i 2 ressaltades, rang de la vela 1 i nivells del pla
 function chartSvg(r) {
   const c = r.c;
   if (!c || c.length < 3 || r.i1 < 0) return "";
-  const W = 336, H = 170, L = 4, R = 62, T = 16, B = 6;
+  const dp = r.dp === undefined ? 2 : r.dp;
+  const W = 336, H = 170, L = 4, R = 74, T = 16, B = 6;
   const pw = W - L - R, ph = H - T - B;
   let lo = Math.min(...c.map(k => k[2]), r.stop, r.target, r.entry);
   let hi = Math.max(...c.map(k => k[1]), r.stop, r.target, r.entry);
@@ -208,16 +248,13 @@ function chartSvg(r) {
   const xr = L + pw, x1 = x(r.i1) - step / 2, x2 = x(r.i2) - step / 2;
 
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gràfic de ${esc(r.t)}">`;
-  // rang de la vela 1 (el trencament de la vela 2 ha de tornar dins d'aquest rang)
   s += `<rect class="rng" x="${q(x1)}" y="${q(y(r.h1))}" width="${q(xr - x1)}" height="${q(Math.max(1, y(r.l1) - y(r.h1)))}"/>`;
   s += `<line class="rngl" x1="${q(x1)}" x2="${q(xr)}" y1="${q(y(r.h1))}" y2="${q(y(r.h1))}"/>`;
   s += `<line class="rngl" x1="${q(x1)}" x2="${q(xr)}" y1="${q(y(r.l1))}" y2="${q(y(r.l1))}"/>`;
-  // bandes i números de les velles 1 i 2
   for (const [i, n] of [[r.i1, "1"], [r.i2, "2"]]) {
     s += `<rect class="band" x="${q(x(i) - step / 2)}" y="${T}" width="${q(step)}" height="${q(ph)}"/>`;
     s += `<text class="num" x="${q(x(i) + (n === "1" ? 1 : -1))}" y="${T - 4}" text-anchor="${n === "1" ? "end" : "start"}">${n}</text>`;
   }
-  // velles (la vela en formació, si n'hi ha, es dibuixa buida)
   c.forEach((k, i) => {
     const [o, h, l, cl] = k, cls = cl >= o ? "up" : "dn";
     const hollow = (r.f && i === c.length - 1) ? " hollow" : "";
@@ -225,91 +262,180 @@ function chartSvg(r) {
     s += `<line class="${cls}" x1="${q(x(i))}" x2="${q(x(i))}" y1="${q(y(h))}" y2="${q(y(l))}" stroke-width="1"/>`;
     s += `<rect class="${cls}${hollow}" x="${q(x(i) - bw / 2)}" y="${q(top)}" width="${q(bw)}" height="${q(Math.max(1, bot - top))}" stroke-width="1"/>`;
   });
-  // nivells del pla: objectiu, entrada i estop
   const lv = [["t", "Obj", r.target], ["e", "Ent", r.entry], ["s", "Stop", r.stop]];
   for (const [k, , v] of lv) {
     s += `<line class="ln ${k}" x1="${q(x2)}" x2="${q(xr)}" y1="${q(y(v))}" y2="${q(y(v))}"/>`;
   }
   const labs = lv.map(([k, n, v]) => ({k, n, v, y: y(v)})).sort((a, b) => a.y - b.y);
   for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 10) labs[i].y = labs[i - 1].y + 10;
-  for (const a of labs) s += `<text class="${a.k}" x="${q(xr + 3)}" y="${q(a.y + 3)}">${a.n} ${a.v.toFixed(2)}</text>`;
+  for (const a of labs) s += `<text class="${a.k}" x="${q(xr + 3)}" y="${q(a.y + 3)}">${a.n} ${num(a.v, dp)}</text>`;
   return s + "</svg>";
 }
 
-function card(r, cfg) {
-  const long = r.d === 1, cls = long ? "long" : "short";
-  const order = ["Y", "6M", "Q", "M", "W"].filter(t => t in r.htf);
-  const tv = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(r.t.replace("-", "."));
-  const earn = (r.earn !== null && r.earn !== undefined && r.earn <= 14)
-    ? `<span class="warn">⚠ Resultats en ${r.earn} d</span>` : "";
+function chip(tf, st) {
+  const [bias, active] = st;
+  let sym = "·", cls = "";
+  if (bias !== 0) {
+    if (!active) sym = "~";
+    else if (bias === 1) { sym = "↑"; cls = " up"; } else { sym = "↓"; cls = " down"; }
+  }
+  return `<span class="chip${cls}">${tf} ${sym}</span>`;
+}
+
+// ---------- Targetes ----------
+function card(r, cfg, mk) {
+  const long = r.d === 1, cls = long ? "long" : "short", dp = r.dp === undefined ? 2 : r.dp;
+  const order = mk.order.filter(t => t in r.htf);
   const red = r.mult < 1 ? `<span class="warn">risc ×${r.mult}</span>` : "";
-  const pos = r.shares >= 1
-    ? `${r.shares} accions · ~${money(r.position)} $ · pèrdua màx ${money(r.maxLoss)} $ ${red}`
-    : `Capital insuficient per a aquest risc ${red}`;
+  let pos, foot;
+  if (mk.key === "S") {
+    pos = r.shares >= 1
+      ? `${r.shares} accions · ~${money(r.position)} $ · pèrdua màx ${money(r.maxLoss)} $ ${red}`
+      : `Capital insuficient per a aquest risc ${red}`;
+    const tv = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(r.t.replace("-", "."));
+    const earn = (r.earn !== null && r.earn !== undefined && r.earn <= 14)
+      ? `<span class="warn">⚠ Resultats en ${r.earn} d</span>` : "";
+    foot = `<span>Vela 1: ${num(r.l1, dp)}–${num(r.h1, dp)}</span>${earn}<a href="${tv}" target="_blank" rel="noopener">Gràfic ↗</a>`;
+  } else {
+    pos = `Estop a ${num(r.riskPct, 2)}% · Objectiu a ${num(r.rewardPct, 2)}% ${red}`;
+    const tv = "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(r.tv || r.t);
+    const src = r.src && r.src.endsWith("=F") ? `<span class="src">preu: futur ${esc(r.src)}</span>` : "";
+    foot = `<span>Vela 1: ${num(r.l1, dp)}–${num(r.h1, dp)}</span>` +
+           (r.ts ? `<span>Vela 2 tancada fa ${ago(r.ts)}</span>` : "") + src +
+           `<a href="${tv}" target="_blank" rel="noopener">Gràfic ↗</a>`;
+  }
+  const label = mk.tfLabel[r.tf] || r.tf;
   return `<article class="card ${cls}">
     <div class="top">
-      <div class="tk">${esc(r.t)}<small>[${r.tf === "D" ? "dia" : "setmana"}]</small></div>
+      <div class="tk">${esc(r.t)}<small>[${label}]</small></div>
       <div class="badges"><span class="pill ${cls}">${long ? "LONG" : "SHORT"}</span><span class="pill score">${r.score}</span></div>
     </div>
     ${cfg.chart === "1" && r.c ? `<div class="chart">${chartSvg(r)}</div>` : ""}
     <div class="lv">
-      <div><span>Entrada</span><b>${num(r.entry)}</b></div>
-      <div><span>Estop</span><b>${num(r.stop)}</b></div>
-      <div><span>Objectiu</span><b>${num(r.target)}</b></div>
+      <div><span>Entrada</span><b>${num(r.entry, dp)}</b></div>
+      <div><span>Estop</span><b>${num(r.stop, dp)}</b></div>
+      <div><span>Objectiu</span><b>${num(r.target, dp)}</b></div>
       <div><span>R:R</span><b>${num(r.rr, 1)}</b></div>
     </div>
     <div class="pos">${pos}</div>
     <div class="chips">${order.map(t => chip(t, r.htf[t])).join("")}</div>
-    <div class="foot"><span>Vela 1: ${num(r.l1)}–${num(r.h1)}</span>${earn}<a href="${tv}" target="_blank" rel="noopener">Gràfic ↗</a></div>
+    <div class="foot">${foot}</div>
   </article>`;
 }
 
-function fmtDate(iso) {
-  const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${y}`;
+function overviewHtml(D) {
+  const rows = (D.overview || []).map(o => {
+    const dp = o.dp === undefined ? 2 : o.dp;
+    return `<div class="row"><b>${esc(o.t)}</b><span class="px">${num(o.price, dp)}</span>` +
+      `${["W", "D", "4H", "1H"].map(t => chip(t, o.tf[t] || [0, false])).join("")}</div>`;
+  }).join("");
+  return rows ? `<div class="ov">${rows}<div class="ovt">Estat del patró R per marc (↑ alcista · ↓ baixista · · cap · ~ ja resolt)</div></div>` : "";
 }
 
-function render() {
-  const cfg = readCfg(); saveCfg(cfg);
-  const list = $("list");
-  if (!DATA) return;
-  if (!DATA.as_of) {
-    $("meta").textContent = "Encara no hi ha dades.";
-    list.innerHTML = `<div class="empty">Encara no s'ha fet la primera anàlisi.<br>Executa-la des de GitHub (pestanya Actions) i torna aquí.</div>`;
+// ---------- Ajustos ----------
+const state = {S: {data: null}, F: {data: null}};
+const fid = (mk, n) => $(mk.pre + n);
+
+function loadCfg(mk) {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(mk.store) || "{}"); } catch (e) {}
+  return {...mk.defaults, ...saved};
+}
+function saveCfg(mk, cfg) { try { localStorage.setItem(mk.store, JSON.stringify(cfg)); } catch (e) {} }
+function readCfg(mk) {
+  const cfg = {};
+  for (const n of mk.names) {
+    const v = fid(mk, n).value;
+    cfg[n] = mk.nums.includes(n) ? (parseFloat(v) || 0) : v;
+  }
+  if (cfg.minRR < 1) cfg.minRR = 1;
+  return cfg;
+}
+function writeCfg(mk, cfg) { for (const n of mk.names) fid(mk, n).value = cfg[n]; }
+
+// ---------- Pintat ----------
+function render(mk) {
+  const D = state[mk.key].data, list = $(mk.list), meta = $(mk.meta);
+  const cfg = readCfg(mk); saveCfg(mk, cfg);
+  if (!D) return;
+
+  if (mk.key === "S") {
+    if (!D.as_of) {
+      meta.textContent = "Encara no hi ha dades.";
+      list.innerHTML = `<div class="empty">Encara no s'ha fet la primera anàlisi.<br>Executa-la des de GitHub (pestanya Actions) i torna aquí.</div>`;
+      return;
+    }
+    const res = run(D.signals, cfg, mk), st = D.stats || {};
+    meta.textContent = `Dades del ${fmtDate(D.as_of)} · ${st.analyzed ?? "?"}/${st.universe ?? "?"} actius analitzats · ${res.length} de ${D.signals.length} senyals`;
+    list.innerHTML = res.length ? res.map(r => card(r, cfg, mk)).join("") :
+      `<div class="empty">Cap R amb aquests filtres.<br>Prova a posar «Marcs grans a favor» a 0 o a baixar el R:R mínim.</div>`;
     return;
   }
-  const res = run(DATA.signals, cfg);
-  const st = DATA.stats || {};
-  $("meta").textContent = `Dades del ${fmtDate(DATA.as_of)} · ${st.analyzed ?? "?"}/${st.universe ?? "?"} actius analitzats · ${res.length} de ${DATA.signals.length} senyals`;
-  list.innerHTML = res.length ? res.map(r => card(r, cfg)).join("") :
-    `<div class="empty">Cap R amb aquests filtres.<br>Prova a posar «Marcs grans a favor» a 0 o a baixar el R:R mínim.</div>`;
+
+  // Futurs
+  if (!D.signals || !D.overview) {
+    meta.textContent = "Encara no hi ha dades de futurs.";
+    $("overview").innerHTML = "";
+    list.innerHTML = `<div class="empty">Encara no s'ha fet la primera anàlisi de futurs.<br>Executa-la des de GitHub (pestanya Actions, «Futurs R») i torna aquí.</div>`;
+    return;
+  }
+  const res = run(D.signals, cfg, mk), st = D.stats || {};
+  const lastBar = D.overview.map(o => Date.parse(o.last)).filter(Boolean);
+  const upTo = lastBar.length ? fmtDT(new Date(Math.max(...lastBar) + 3600000).toISOString()) : "?";
+  meta.textContent = `Dades fins ${upTo} · ${st.analyzed ?? "?"}/${st.universe ?? "?"} actius · ${res.length} de ${D.signals.length} senyals`;
+  $("overview").innerHTML = overviewHtml(D);
+  list.innerHTML = res.length ? res.map(r => card(r, cfg, mk)).join("") :
+    `<div class="empty">Cap R amb aquests filtres ara mateix.<br>Prova a posar «Marcs grans a favor» a 0 o a baixar el R:R mínim.</div>`;
 }
 
-async function load() {
+async function loadOne(mk) {
+  try {
+    const r = await fetch(mk.file + "?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    state[mk.key].data = await r.json();
+    render(mk);
+  } catch (e) {
+    if (/404/.test(e.message)) {      // el fitxer encara no existeix: primera anàlisi pendent
+      $(mk.meta).textContent = "Encara no hi ha dades.";
+      $(mk.list).innerHTML = `<div class="empty">Encara no s'ha fet la primera anàlisi.<br>Executa-la des de GitHub (pestanya Actions) i torna aquí.</div>`;
+    } else {
+      $(mk.meta).textContent = "No s'han pogut carregar les dades.";
+      $(mk.list).innerHTML = `<div class="empty">No hi ha connexió o el servidor no respon.<br>(${esc(e.message)})</div>`;
+    }
+    if (mk.key === "F") $("overview").innerHTML = "";
+  }
+}
+
+async function loadAll() {
   const btn = $("refresh");
   btn.disabled = true; btn.textContent = "Actualitzant…";
-  try {
-    const r = await fetch("data.json?t=" + Date.now(), {cache: "no-store"});
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    DATA = await r.json();
-    render();
-  } catch (e) {
-    $("meta").textContent = "No s'han pogut carregar les dades.";
-    $("list").innerHTML = `<div class="empty">Encara no hi ha dades o no hi ha connexió.<br>(${esc(e.message)})</div>`;
-  } finally {
-    btn.disabled = false; btn.textContent = "Actualitza";
-  }
+  try { await Promise.all([loadOne(MARKETS.S), loadOne(MARKETS.F)]); }
+  finally { btn.disabled = false; btn.textContent = "Actualitza"; }
+}
+
+function showTab(k) {
+  $("paneS").hidden = k !== "S"; $("paneF").hidden = k !== "F";
+  $("tabS").classList.toggle("on", k === "S"); $("tabF").classList.toggle("on", k === "F");
+  try { localStorage.setItem("rscan_tab", k); } catch (e) {}
 }
 
 function init() {
-  writeCfg(loadCfg());
-  for (const f of FIELDS) $(f).addEventListener("input", render);
-  $("refresh").addEventListener("click", load);
+  for (const mk of Object.values(MARKETS)) {
+    writeCfg(mk, loadCfg(mk));
+    for (const n of mk.names) fid(mk, n).addEventListener("input", () => render(mk));
+  }
+  $("tabS").addEventListener("click", () => showTab("S"));
+  $("tabF").addEventListener("click", () => showTab("F"));
+  $("refresh").addEventListener("click", loadAll);
+  let tab = "S";
+  try { tab = localStorage.getItem("rscan_tab") === "F" ? "F" : "S"; } catch (e) {}
+  showTab(tab);
   const m = location.hostname.match(/^(.+)\.github\.io$/), repo = location.pathname.split("/")[1];
   if (m && repo) {
-    $("force").innerHTML = `<a href="https://github.com/${m[1]}/${repo}/actions/workflows/scan.yml" target="_blank" rel="noopener">Forçar una anàlisi ara</a>`;
+    const base = `https://github.com/${m[1]}/${repo}/actions/workflows/`;
+    $("force").innerHTML = `Forçar una anàlisi ara: <a href="${base}scan.yml" target="_blank" rel="noopener">accions</a> · <a href="${base}futures.yml" target="_blank" rel="noopener">futurs</a>`;
   }
-  load();
+  loadAll();
 }
 if (typeof document !== "undefined" && document.getElementById("list")) init();
 </script>
