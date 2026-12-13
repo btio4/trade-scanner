@@ -1,0 +1,59 @@
+name: Backtest del patró R
+
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: "Què analitzar"
+        type: choice
+        options: [both, stocks, futures]
+        default: both
+      years:
+        description: "Anys d'historial per a les accions"
+        default: "12"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instal·la dependències
+        run: pip install -r requirements.txt
+
+      - name: Backtest d'accions
+        if: inputs.which != 'futures'
+        run: |
+          python backtest_stocks.py --years ${{ inputs.years }} --out-dir backtest
+          python bt_analysis.py --prefix stocks --dir backtest > /dev/null
+
+      - name: Backtest de futurs
+        if: inputs.which != 'stocks'
+        run: |
+          python backtest_futures.py --out-dir backtest
+          python bt_analysis.py --prefix futures --dir backtest > /dev/null
+
+      - name: Publica els resultats (branca backtest-results)
+        run: |
+          mkdir -p /tmp/out && cp -r backtest/* /tmp/out/
+          git config user.name "scanner-bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git checkout --orphan backtest-results
+          git rm -rf . > /dev/null 2>&1 || true
+          cp -r /tmp/out/* .
+          git add -A
+          git commit -m "Resultats del backtest $(date -u +%F)"
+          git push -f origin backtest-results
