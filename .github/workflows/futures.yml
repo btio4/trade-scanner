@@ -1,0 +1,43 @@
+name: Futurs R (cada hora)
+
+on:
+  schedule:
+    - cron: "15 * * * 1-5"      # dilluns a divendres, al minut 20 de cada hora (UTC)
+    - cron: "20 22,23 * * 0"    # diumenge a la tarda, quan obre el mercat
+  workflow_dispatch:            # permet llançar-lo a mà des de la pestanya Actions
+
+permissions:
+  contents: write               # necessari per desar futures.json al repositori
+
+concurrency:
+  group: data-push
+  cancel-in-progress: false
+
+jobs:
+  futures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instal·la dependències
+        run: pip install -r requirements.txt
+
+      - name: Analitza els futurs
+        run: python futures_scan.py --out futures.json
+
+      - name: Desa les dades
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git add futures.json
+          if ! git diff --staged --quiet; then
+            git commit -m "Futurs $(date -u '+%F %H:%M')"
+            git pull --rebase
+            git push
+          fi
