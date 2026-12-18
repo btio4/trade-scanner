@@ -1,0 +1,40 @@
+{
+ "kind": "futures",
+ "generated": "2026-12-18T11:23:39Z",
+ "assets": [
+  "XAUUSD",
+  "EURUSD",
+  "GBPUSD",
+  "US100",
+  "SPX500"
+ ],
+ "modes": [
+  "open",
+  "close",
+  "retro"
+ ],
+ "cost_bps_per_side": {
+  "XAUUSD": 1.5,
+  "EURUSD": 0.5,
+  "GBPUSD": 0.7,
+  "US100": 1.0,
+  "SPX500": 1.0
+ },
+ "max_hold_hours": {
+  "1H": 24,
+  "4H": 60,
+  "D": 120
+ },
+ "retro_window": {
+  "1H": 1,
+  "4H": 4,
+  "D": 24
+ },
+ "warmup": 400,
+ "baseline_k": 3,
+ "seed": 1,
+ "first_date": "2024-03-04",
+ "last_date": "2026-12-18",
+ "n_rows": 45707,
+ "note": "Yahoo: ~730 dies d'hores; US100/SPX500/XAUUSD amb futurs (NQ/ES/GC)"
+}

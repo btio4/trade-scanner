@@ -1,0 +1,28 @@
+{
+ "kind": "stocks",
+ "generated": "2026-12-18T11:22:42Z",
+ "universe": 503,
+ "downloaded": 495,
+ "years": 12,
+ "modes": [
+  "open",
+  "close",
+  "retro"
+ ],
+ "cost_bps_per_side": 5.0,
+ "max_hold": {
+  "D": 20,
+  "W": 40
+ },
+ "retro_window": {
+  "D": 1,
+  "W": 5
+ },
+ "warmup": 504,
+ "baseline_k": 2,
+ "seed": 1,
+ "first_date": "2014-12-18",
+ "last_date": "2026-12-17",
+ "survivorship_bias": true,
+ "n_rows": 692888
+}
