@@ -1,0 +1,33 @@
+name: Backtest swing (tendencia + momentum)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instal·la dependències
+        run: pip install pandas numpy yfinance lxml requests tabulate
+
+      - name: Executa el backtest
+        run: python backtest_swing/backtest_swing.py
+
+      - name: Mostra els resultats a la pàgina de l'execució
+        run: cat backtest_swing/out/resultats.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Desa els fitxers de resultats
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-backtest-swing
+          path: |
+            backtest_swing/out/resultats.csv
+            backtest_swing/out/resultats.md
+            backtest_swing/out/trades_*.csv
