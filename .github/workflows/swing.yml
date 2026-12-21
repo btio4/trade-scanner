@@ -1,0 +1,37 @@
+name: Swing diari
+
+on:
+  schedule:
+    # De dilluns a divendres a les 22:50 UTC (després del tancament dels EUA i de l'escàner R)
+    - cron: "50 22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  swing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instal·la dependències
+        run: pip install -r requirements.txt
+
+      - name: Analitza l'estratègia swing v1
+        run: python swing_to_json.py --out swing.json
+
+      - name: Desa les dades
+        run: |
+          git config user.name "scanner-bot"
+          git config user.email "scanner-bot@users.noreply.github.com"
+          git add swing.json
+          git diff --staged --quiet || git commit -m "Swing $(date -u +%F)"
+          git pull --rebase
+          git push
